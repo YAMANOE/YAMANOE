@@ -1,27 +1,51 @@
-name: Generate Snake
+name: Agent Rally
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    - cron: '17 2 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/snake.yml'
+      - 'tools/activity.py'
+      - 'tools/test_activity.py'
+      - 'assets/crew/rally.svg'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: orqen-rally
+  cancel-in-progress: false
 
 jobs:
-  generate:
+  rally:
+    if: github.repository == 'YAMANOE/YAMANOE' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 5
     steps:
-      - uses: Platane/snk/svg-only@v3
+      - uses: actions/checkout@v5
         with:
-          github_user_name: ${{ github.repository_owner }}
-          outputs: |
-            dist/github-snake.svg
-            dist/github-snake-dark.svg?palette=github-dark
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - uses: peaceiris/actions-gh-pages@v3
+          persist-credentials: false
+      - name: Test the calendar renderer
+        run: python3 -B -m unittest discover -s tools
+      - name: Read the public contribution calendar
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
+            https://github.com/users/YAMANOE/contributions -o "$RUNNER_TEMP/calendar.html"
+          python3 -B tools/activity.py "$RUNNER_TEMP/agent-rally.svg" --html "$RUNNER_TEMP/calendar.html"
+      - uses: actions/checkout@v5
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist
-          publish_branch: output
-          commit_message: "update snake [skip ci]"
+          ref: output
+          path: published
+      - name: Publish only the validated rally to the artwork branch
+        working-directory: published
+        run: |
+          cp "$RUNNER_TEMP/agent-rally.svg" agent-rally.svg
+          git add -- agent-rally.svg
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "YAMANOE"
+          git config user.email "yamanobiedat108@gmail.com"
+          git commit -m "Refresh Agent Rally from the public calendar [skip ci]"
+          git push origin HEAD:output
