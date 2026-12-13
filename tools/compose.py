@@ -2,7 +2,7 @@
 python compose.py /path/to/portfolio/assets
 Requires fonttools[woff] and numpy. All SVG animation is declarative.
 """
-import base64, math, pathlib, sys, html, functools, re
+import base64, math, pathlib, sys, html, functools, re, json
 from math import sin,cos,pi
 import numpy as np
 from fontTools.ttLib import TTFont
@@ -119,6 +119,14 @@ css="""
 @keyframes shimmer{0%,39%,100%{transform:scale(.74) rotate(-5deg)}56%{transform:scale(1.08) rotate(9deg)}}
 .charge{animation:charge 2s linear infinite}
 @keyframes charge{to{stroke-dashoffset:-100}}
+.scout{animation:inspect 4.8s -1s ease-in-out infinite}
+.flux{animation:feed 3s -0.25s ease-in-out infinite}
+.lens{animation:pan 3.8s -1.85s ease-in-out infinite}
+.byte{animation:confirm 4s ease-in-out infinite}
+@keyframes inspect{0%,27%,100%{transform:rotate(0)}50%,70%{transform:translate(8px,-4px) rotate(4deg)}}
+@keyframes feed{0%,100%{transform:translateY(0)}31%{transform:translate(-7px,-13px) rotate(-3deg)}52%{transform:translate(0,2px)}76%{transform:translateY(-4px)}}
+@keyframes pan{0%,100%{transform:rotate(-3deg)}50%{transform:translate(6px,-2px) rotate(3deg)}}
+@keyframes confirm{0%,19%,36%,100%{transform:rotate(0)}10%,28%{transform:rotate(-2deg)}52%{transform:translateY(-13px) rotate(2deg)}65%{transform:translateY(2px)}}
 .rest{display:none}
 @media(prefers-reduced-motion:reduce){.motion{display:none}.rest{display:inline}*{animation:none!important}}
 """
@@ -186,16 +194,98 @@ def seed(r,t):
         r.segment([(-40,9,z),(-40,22,z)],'#552816',3.8)
     r.segment([(-18,-40,12),(18,-40,12)],'#cc8a49',5)
     r.segment([(-18,-40,12),(3+14*sin(t),-40,12)],orange,5)
-def sheets(r,t):
-    r.move(34+16*sin(t),29+6*sin(t-.55),-4*cos(t),0,-6)
-    for k in [1,0,-1]:
-        p=.5+.5*cos(t)
-        y=k*(12+26*p)
-        x=8*k*p
-        r.box(x,y,0,77,10,66,('#fffdf6','#d6984b',url('ceramic')) if k!=0 else plastic,ink,1.9)
-        if k==-1:
-            for i,L in enumerate([22,52,39]):
-                r.segment([(x-24,y-5,-16+i*14),(x-24+L,y-5,-16+i*14)],orange if i==0 else ink,3.7)
+def research(r,t):
+    """An opening hardback, with one page rotating on the spine."""
+    r.move(16+5*sin(t),38+5*cos(t),-4*cos(t),0,-9)
+    spread=.78+.22*cos(t)
+    for side in [-1,1]:
+        x=side*54*spread
+        y=-9-55*math.sqrt(max(0,1-spread**2))
+        for depth,col,edge in [(9,orange,2.5),(4,'#f6c085',1.6),(0,'#fffaf1',2)]:
+            r.draw([(0,depth,-39),(x,y+depth,-39),(x,y+depth,39),(0,depth,39)],col,ink,edge)
+        for j,end in enumerate([.75,.87,.7,.8]):
+            z=14*j-23
+            r.segment([(.2*x,.2*y-1,z),(end*x,end*y-1,z)],orange if j==0 else ink,3.1)
+    # The leaf lifts clear of the covers and settles before the next turn.
+    phase=max(0,min(1,(t/(2*pi)-.06)/.42))
+    turn=.22+2.70*(.5-.5*cos(pi*phase))
+    x=50*cos(turn); y=-51*sin(turn)-2
+    r.draw([(0,0,-37),(x,y,-37),(x,y,37),(0,0,37)],'#ffebc6',ink,1.6)
+    for j in range(3):
+        z=13*j-20
+        r.segment([(.2*x,.2*y,z),(.8*x,.8*y,z)],orange if j==0 else ink,2.8)
+
+def slide(data,coords,times,period=4,offset=0):
+    anim=(f'<animateTransform attributeName="transform" type="translate" values="{coords}" '
+          f'keyTimes="{times}" dur="{period}s" begin="-{offset}s" repeatCount="indefinite"/>')
+    return group(data+anim,'class="motion"')
+
+def research_glass():
+    frame=line('M17 16L39 38',ink,13)+line('M19 18L37 36',orange,6)
+    frame+=circle(0,0,24,'#fff0cb',f'stroke="{ink}" stroke-width="5" fill-opacity=".91"')
+    frame+=line('M-11 0L-3 9 12 -8','#267648',5)
+    frame+=line('M-13 -9Q-10 -14 -3 -15','#fff',4)
+    return at(357,976,slide(frame,'35 5;35 5;13 16;-27 20;-14 7;35 5','0;.38;.54;.73;.84;1',4.8,1))
+
+def stream():
+    # Data packets stream into three lanes, then illuminate the graph.
+    z=''
+    for j in range(3):
+        x=604+j*26
+        dot=rect(-7,-7,14,14,mint if j!=1 else orange,4,f'stroke="{ink}" stroke-width="2"')
+        dot+=animate('opacity','0;1;1;0;0','0;.08;.27;.36;1',.24*j,3)
+        z+=at(x,1303,slide(dot,f'{-36+j*27} 0;0 20;0 61;0 61','0;.16;.36;1',3,.24*j))
+    return z
+
+def tracking():
+    # Two lanes sit below the camera. The focus box rides the lead car.
+    z=rect(-88,-37,176,74,ink,18)+rect(-84,-33,168,66,'#39322d',15)
+    z+=line('M-80 0H80',ivory,2.3,'stroke-dasharray="11 10"')
+    defs.append('<clipPath id="lanes">'+rect(-84,-32,168,64,ink,14)+'</clipPath>')
+    cars=''
+    for i,col in enumerate((orange,mint)):
+        car=rect(-19,-9,38,18,col,6,'stroke="#100e0c" stroke-width="2"')
+        car+=rect(-12,-7,24,14,ink,4)+rect(-8,-7,15,14,col,2)
+        car+=line('M16 -5v2M16 4v2',ivory,3)
+        if not i:
+            car+=line('M-23 -6v-7h9M14 -13h9v7M23 6v7h-9M-14 13h-9v-7','#faffb9',2.5)
+        start,end,y=(-112,112,-16) if not i else (112,-112,16)
+        cars+=slide(at(0,0,car,180*i),f'{start} {y};{end} {y}','0;1',3.8-i*.9,1.85-i*1.07)
+        cars+=at(20-48*i,y,group(car,'class="rest"'),180*i)
+    z+=group(cars,'clip-path="url(#lanes)"')
+    stripe=rect(-2,-34,5,68,'#fffad8',2)+rect(-13,-32,12,64,'#fffad8',0,'opacity=".26"')
+    z+=slide(stripe,'-75 0;75 0;75 0;-75 0;-75 0','0;.28;.48;.76;1',3.8,.8)
+    beam=path('M351 1814L264 1940L431 1927Z','#ffbd39','opacity=".25"')
+    return pulse(beam,.8,3.8)+at(348,1944,z,-5)
+
+def terminal():
+    panel=rect(-68,-45,136,94,ink,13)
+    panel+=rect(-65,-42,130,87,orange,10)+rect(-61,-23,122,64,ink,7)
+    for j in range(3):
+        panel+=circle(-51+13*j,-32,3.5,ivory)
+    prompt=line('M-49 -13L-40 -5 -49 3',mint,4)
+    text=mono('test',-31,3,22,ivory,'start',.3)
+    defs.append('<clipPath id="typing"><rect x="-32" y="-16" width="60" height="21">'+
+                '<animate attributeName="width" calcMode="discrete" values="0;14;27;40;60;60;0" keyTimes="0;.09;.18;.27;.36;.88;1" dur="4s" repeatCount="indefinite"/></rect></clipPath>')
+    panel+=prompt+group(text,'clip-path="url(#typing)" class="motion"')+group(text,'class="rest"')
+    ok=line('M-48 22l6 6 10 -12',mint,4)+mono('PASS',-23,30,20,mint)
+    # The cursor follows each completed letter, then vanishes when the test passes.
+    cursor=rect(0,-14,4,20,ivory)
+    cursor+=animate('opacity','1;1;0;0','0;.43;.46;1',0)
+    panel+=group(cursor+'<animateTransform attributeName="transform" type="translate" calcMode="discrete" values="-31 0;-17 0;-4 0;9 0;23 0;23 0" keyTimes="0;.09;.18;.27;.36;1" dur="4s" repeatCount="indefinite"/>','class="motion"')
+    panel+=group(ok+animate('opacity','0;0;1;1;0','0;.46;.51;.91;1',0),'class="motion"')+group(ok,'class="rest"')
+    return at(610,2209,panel,-6)
+
+def signals():
+    # Acknowledgements travel across the four portrait antennae.
+    z=''
+    for n,(x,y,col) in enumerate(((597,265,lemon),(926,213,mint),(576,432,ivory),(800,97,orange))):
+        delay=round(1.4*n+.2,2)
+        z+=pulse(circle(x,y,38,url('light' if col!=mint else 'green')),delay,6)
+        ray=line('M-16 -16Q0 -30 16 -16M-24 -28Q0 -45 24 -28',ivory,3.4)
+        z+=at(x,y,pulse(ray,delay,6),[-41,22,-75,19][n])
+    return z
+
 def bars(r,t):
     r.move(26+11*sin(t),19+4*cos(t),-7*cos(t),0,4)
     r.box(0,31,0,104,11,52,shell,ink,1.8)
@@ -266,49 +356,73 @@ def opening():
     a+=mono('AI SYSTEMS ENGINEER',52,161,24)
     a+=label('Yaman',45,277,110,840,ink,-.009)
     a+=label('Obiedat.',45,376,114,840,ink,-.009,maxw=445)
-    a+=rect(50,444,287,74,ink,37)+label('Open portfolio',79,491,28,800,ivory,-.01)+arrow(297,481,ivory,.85)
+    a+=label("Arabic NLP, vision & agents",51,426,31,660,ink,-.009,maxw=376)
+    a+=rect(50,466,297,75,ink,38)+label('Open portfolio',78,514,29,800,ivory,-.01)+arrow(307,503,ivory,.85)
     a+=group(at(433,81,use('team'),0,.457),'clip-path="url(#sky)"')
     a+=spark(489,134,27,ivory,7,.5)+spark(450,168,12,ink,8,.8)
     a+=label('One engineer.',47,729,99,840,ink,-.01)
     a+=label('Multiple agents.',47,819,99,840,ink,-.01)
     a+=spark(814,699,28,orange,10,.4)+spark(782,738,11,ink,7,.5)
     return a
+# Simple Icons paths, including the 16 marks used in the previous profile.
+marks=json.loads(pathlib.Path(__file__).with_name("marks.json").read_text())
+def mark(tool,x,y,d,c=ink):
+    if tool=='PostGIS':
+        # Location pin over a database.
+        icon=ellipse(12,5.2,9.15,3.6,'none',f'stroke="{c}" stroke-width="1.9"')
+        icon+=line('M2.85 5.2 V18 Q3 22 11 22 M2.85 11 Q4 14 10 14 M21.15 5.2V8',c,1.9)
+        icon+=path('M17.5 23.7 C16.2 21.5 12 17.6 12 15 A5.5 5.5 0 1 1 23 15 Q23 18 17.5 23.7 M17.5 12.8 A2.2 2.2 0 1 0 17.5 17.2 A2.2 2.2 0 1 0 17.5 12.8',c,'fill-rule="evenodd"')
+    elif tool=='Three.js':
+        icon=line('M1.5 1L22.5 6.3 7.1 23Z M4.3 12L12 3.65 14.8 14.65Z M2.9 6.5L6.75 2.325 8.15 7.825Z M13.4 9.15L17.25 4.975 18.65 10.475Z M5.7 17.5L9.55 13.325 10.95 18.825Z',c,1.24)
+    else:icon=path(marks[tool.upper()],c)
+    return at(fmt(x-d/2),fmt(y-d/2),icon,0,d/24)
+def techpair(x,y,tools):
+    z=''
+    for tool in tools:
+        z+=mark(tool,x+18,y,35)
+        z+=label(tool,x+46,y+10,29,700,ink,-.015)
+        x+=46+width(tool,29,700,-.015)+38
+    return z
+def perform(data,actor,x,y):
+    # The character and face overlays move in one coordinate system about the feet.
+    return group(data, f'class="{actor}" style="transform-origin:{x}px {y}px"')
+
 def gallery(split=False):
     parts=[]
     a=ellipse(855,511,77,20,url('depth'))
     a+=prize(853,458,seed,24,4.4,3.65,1.07)+spark(920,394,18,ivory,8,1.2)
     parts.append(a); a=''
     # Research
-    a+=ellipse(167,1207,148,24,url('soft'))+robot(1,-4,884,330)
+    a+=ellipse(167,1207,148,24,url('soft'))+perform(robot(1,-4,884,330),'scout',163,1180)
     a+=tag(475,960,1,'SCOUT / RESEARCH',lemon)
     a+=label('Pulga',470,1060,99,840,ink,-.008)
-    a+=lines(['I built the Agent Council and','its database so reviewers can','compare sources before they','sign off on a crisis report.'],476,1109,34,39,477)
-    a+=prize(349,984,sheets,16,4,1.57,1.12)
+    a+=lines(['I built the Agent Council to','flag conflicting crisis reports','for a human reviewer.'],476,1110,34,37,467)+techpair(477,1224,['Python','PostgreSQL'])
+    a+=prize(359,994,research,27,4.8,1,1.05)+research_glass()
     a+=spark(70,899,23,orange,10,1.8)+spark(42,929,10,ink,0,1.86)
     parts.append(a); a=''
     # Automation
-    a+=ellipse(825,1605,150,28,url('soft'))+robot(3,653,1290,323,True)
+    a+=ellipse(825,1605,150,28,url('soft'))+perform(robot(3,653,1290,323,True),'flux',808,1597)
     a+=tag(52,1352,2,'FLUX / AUTOMATION',mint)
     a+=label('VOC-360',45,1454,99,840,ink,-.008)
-    a+=lines(['I linked Arabic PDF reports','to the original complaints,','evidence and procedures.'],53,1505,35,42,477)
-    a+=prize(633,1400,bars,20,4,3.53)
+    a+=lines(['I linked each finding in an','Arabic PDF to the complaint','and the relevant procedure.'],53,1503,34,37,477)+techpair(54,1618,['FastAPI','React'])
+    a+=stream()+prize(633,1400,bars,20,3,2.35)
     a+=spark(943,1308,25,orange,-7,1.1)+spark(907,1346,12,ink,-8,1.18)
     parts.append(a); a=''
     # Vision
-    a+=ellipse(154,2006,136,19,url('soft'))+robot(2,0,1702,329)
+    a+=ellipse(154,2006,136,19,url('soft'))+perform(robot(2,0,1702,329),'lens',155,1960)
     a+=tag(474,1747,3,'LENS / VISION','#fffdf5')
-    a+=label('Aerial Traffic',470,1831,83,840,ink,-.007,maxw=482)
-    a+=label('Analysis',470,1903,83,840,ink,-.007)
-    a+=lines(['I used drone video to measure','zone occupancy and calibrate','vehicle speeds.'],476,1950,34,40,477)
-    a+=prize(356,1775,optics,16,4,1.7,1.04)
+    a+=label('Aerial Traffic',470,1828,74,840,ink,-.007,maxw=465)
+    a+=label('Analysis',470,1891,74,840,ink,-.007)
+    a+=lines(['I tracked cars in drone video','and checked their speeds','against ground measurements.'],476,1932,33,33,476)+techpair(477,2030,['Python','OpenCV'])
+    a+=tracking()+prize(356,1775,optics,18,3.8,1.7,1.04)
     a+=spark(61,1738,22,orange,9,2.5)+spark(42,1770,10,ink,9,2.65)
     parts.append(a); a=''
     # Code
-    a+=ellipse(802,2390,163,32,url('soft'))+robot(0,643,2061,347)
+    a+=ellipse(802,2390,163,32,url('soft'))+perform(robot(0,643,2061,347),'byte',809,2367)
     a+=tag(52,2152,4,'BYTE / CODE','#ff783a')
     a+=label('Moodle',46,2253,99,840,ink,-.008)
-    a+=lines(['I built bilingual enrolment','tools and APIs that count','repeat video events once.'],53,2305,35,42,477)
-    a+=prize(612,2223,code,20,4,2.95,1.05)
+    a+=lines(['I built enrolment APIs and','stopped duplicate events','from inflating watch time.'],53,2303,34,36,470)+techpair(54,2416,['TypeScript','PostgreSQL'])
+    a+=prize(602,2299,code,20,4,2.95,.84)+terminal()
     a+=spark(939,2094,21,orange,10,3.2)+spark(954,2127,10,ink,10,3.38)
     parts.append(a)
     return parts if split else join(parts)
@@ -344,7 +458,7 @@ def lights(split=False):
         grad('green',[(0,'#fffcce',1),(.21,'#a6ffc2',.91),(1,'#79ffbf',0)],'',True),
         grad('light',[(0,'#ffffeb',1),(.2,'#fff4ad',.94),(1,'#ff7800',0)],'',True)
     ])
-    a=look(739,314,29.5,-15)
+    a=look(739,314,29.5,-15)+signals()
     parts.append(a); a=''
     # Reflections run across SCOUT's goggles.
     for j,(x,y) in enumerate([(158,1029),(218,1000)]):
@@ -352,22 +466,22 @@ def lights(split=False):
         glint=path('M-60 -40L-49 -40L-81 40L-92 40ZM-43 -40L-40 -40L-72 40L-75 40Z','#fff9db')
         glint+=f'<animateTransform attributeName="transform" type="translate" values="0 0;134 0;134 0" keyTimes="0;.18;1" dur="4s" begin="-{fmt(2.3-.1*j)}s" repeatCount="indefinite"/>'
         a+=at(x,y,group(group(glint,'class="motion" opacity=".62"'),f'clip-path="url(#gog{j})"'),-19)
-    parts.append(a); a=''
-    a+=pulse(circle(788,1308,44,url('green')),3.56)
+    parts.append(perform(a,'scout',163,1180)); a=''
+    a+=pulse(circle(788,1308,44,url('green')),1.84,3)
     for i in range(2):
-        p=3.56-.22*i
-        ring=animate('r','15;47;47','0;.26;1',p)+animate('opacity','.95;0;0','0;.26;1',p)
+        p=1.84-.22*i
+        ring=animate('r','15;47;47','0;.26;1',p,3)+animate('opacity','.95;0;0','0;.26;1',p,3)
         a+=f'<circle class="motion" cx="788" cy="1308" r="15" opacity="0" stroke="#2e9961" fill="none" stroke-width="3">{ring}</circle>'
-    parts.append(a); a=''
+    parts.append(perform(a,'flux',808,1597)); a=''
     # LENS focuses on the small camera at the next bend.
-    a+=pulse(circle(194,1786,40,url('light')),1.74)
+    a+=perform(pulse(circle(194,1786,40,url('light')),1.74,3.8),'lens',155,1960)
     marks=line('M-60 -39V-59H-40M40 -59H60V-39M60 39V59H40M-40 59H-60V39',orange,4)
-    marks+='<animateTransform attributeName="transform" type="scale" values="1.3;1;1;1.3;1.3" keyTimes="0;.08;.2;.29;1" dur="4s" begin="-1.74s" repeatCount="indefinite"/>'
-    a+=at(356,1775,pulse(group(marks),1.74))
+    marks+='<animateTransform attributeName="transform" type="scale" values="1.3;1;1;1.3;1.3" keyTimes="0;.08;.2;.29;1" dur="3.8s" begin="-1.74s" repeatCount="indefinite"/>'
+    a+=at(356,1775,pulse(group(marks),1.74,3.8))
     parts.append(a); a=''
     a+=pulse(at(842,2208,line('M2 -18L-2 18','#ffae33',6),18),3.2)
-    a+=pulse(circle(888,2095,46,url('light')),3.2)
-    parts.append(a)
+    a+=pulse(circle(888,2095,46,url('light')),2)
+    parts.append(perform(a,'byte',809,2367))
     return parts if split else join(parts)
 
 def build():
