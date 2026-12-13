@@ -273,39 +273,45 @@ def opening():
     a+=label('Multiple agents.',47,819,99,840,ink,-.01)
     a+=spark(814,699,28,orange,10,.4)+spark(782,738,11,ink,7,.5)
     return a
-def gallery():
+def gallery(split=False):
+    parts=[]
     a=ellipse(855,511,77,20,url('depth'))
     a+=prize(853,458,seed,24,4.4,3.65,1.07)+spark(920,394,18,ivory,8,1.2)
+    parts.append(a); a=''
     # Research
     a+=ellipse(167,1207,148,24,url('soft'))+robot(1,-4,884,330)
     a+=tag(475,960,1,'SCOUT / RESEARCH',lemon)
     a+=label('Pulga',470,1060,99,840,ink,-.008)
-    a+=lines(['I built an agent council that','compares crisis reports and','flags conflicts for review.'],476,1111,35,42,477)
+    a+=lines(['I built the Agent Council and','its database so reviewers can','compare sources before they','sign off on a crisis report.'],476,1109,34,39,477)
     a+=prize(349,984,sheets,16,4,1.57,1.12)
     a+=spark(70,899,23,orange,10,1.8)+spark(42,929,10,ink,0,1.86)
+    parts.append(a); a=''
     # Automation
     a+=ellipse(825,1605,150,28,url('soft'))+robot(3,653,1290,323,True)
     a+=tag(52,1352,2,'FLUX / AUTOMATION',mint)
     a+=label('VOC-360',45,1454,99,840,ink,-.008)
-    a+=lines(['I linked each Arabic report','to the original complaints','and relevant procedures.'],53,1505,35,42,477)
+    a+=lines(['I linked Arabic PDF reports','to the original complaints,','evidence and procedures.'],53,1505,35,42,477)
     a+=prize(633,1400,bars,20,4,3.53)
     a+=spark(943,1308,25,orange,-7,1.1)+spark(907,1346,12,ink,-8,1.18)
+    parts.append(a); a=''
     # Vision
     a+=ellipse(154,2006,136,19,url('soft'))+robot(2,0,1702,329)
     a+=tag(474,1747,3,'LENS / VISION','#fffdf5')
     a+=label('Aerial Traffic',470,1831,83,840,ink,-.007,maxw=482)
     a+=label('Analysis',470,1903,83,840,ink,-.007)
-    a+=lines(['I tracked cars in drone video','and checked their speeds','against ground measurements.'],476,1950,35,40,477)
+    a+=lines(['I used drone video to measure','zone occupancy and calibrate','vehicle speeds.'],476,1950,34,40,477)
     a+=prize(356,1775,optics,16,4,1.7,1.04)
     a+=spark(61,1738,22,orange,9,2.5)+spark(42,1770,10,ink,9,2.65)
+    parts.append(a); a=''
     # Code
     a+=ellipse(802,2390,163,32,url('soft'))+robot(0,643,2061,347)
     a+=tag(52,2152,4,'BYTE / CODE','#ff783a')
     a+=label('Moodle',46,2253,99,840,ink,-.008)
-    a+=lines(['I built enrolment APIs and','made sure duplicate video','events only count once.'],53,2305,35,42,477)
+    a+=lines(['I built bilingual enrolment','tools and APIs that count','repeat video events once.'],53,2305,35,42,477)
     a+=prize(612,2223,code,20,4,2.95,1.05)
     a+=spark(939,2094,21,orange,10,3.2)+spark(954,2127,10,ink,10,3.38)
-    return a
+    parts.append(a)
+    return parts if split else join(parts)
 def ending():
     a=path(f'M0 2499C344 2359 645 2581 1000 2432V{H}H0Z',orange)
     a+=mono('MY TOOLKIT',52,2570,22)
@@ -330,7 +336,8 @@ def look(x,y,dx,angle):
         eyes+=f'<rect x="{u-6.5}" y="-17" width="13" height="34" rx="6.5" fill="#fff3ce">{k}</rect>'
     eyes+='<animateTransform attributeName="transform" type="translate" values="0 0;6 7;6 7;0 0;0 0" keyTimes="0;.12;.32;.48;1" dur="6s" begin="-1.3s" repeatCount="indefinite"/>'
     return at(x,y,group(a+group(eyes),'class="motion"'),angle)
-def lights():
+def lights(split=False):
+    parts=[]
     defs.extend([
         grad('visor',[(0,'#0f0804',1),(.52,'#0f0804',1),(.97,'#120a05',0)],'',True),
         grad('lit',[(0,'#fff7e7',.45),(.46,'#ff941a',.18),(1,'#ff8e18',0)],'',True),
@@ -338,25 +345,30 @@ def lights():
         grad('light',[(0,'#ffffeb',1),(.2,'#fff4ad',.94),(1,'#ff7800',0)],'',True)
     ])
     a=look(739,314,29.5,-15)
+    parts.append(a); a=''
     # Reflections run across SCOUT's goggles.
     for j,(x,y) in enumerate([(158,1029),(218,1000)]):
         defs.append(f'<clipPath id="gog{j}">'+ellipse(0,0,29,33,ink)+'</clipPath>')
         glint=path('M-60 -40L-49 -40L-81 40L-92 40ZM-43 -40L-40 -40L-72 40L-75 40Z','#fff9db')
         glint+=f'<animateTransform attributeName="transform" type="translate" values="0 0;134 0;134 0" keyTimes="0;.18;1" dur="4s" begin="-{fmt(2.3-.1*j)}s" repeatCount="indefinite"/>'
         a+=at(x,y,group(group(glint,'class="motion" opacity=".62"'),f'clip-path="url(#gog{j})"'),-19)
+    parts.append(a); a=''
     a+=pulse(circle(788,1308,44,url('green')),3.56)
     for i in range(2):
         p=3.56-.22*i
         ring=animate('r','15;47;47','0;.26;1',p)+animate('opacity','.95;0;0','0;.26;1',p)
         a+=f'<circle class="motion" cx="788" cy="1308" r="15" opacity="0" stroke="#2e9961" fill="none" stroke-width="3">{ring}</circle>'
+    parts.append(a); a=''
     # LENS focuses on the small camera at the next bend.
     a+=pulse(circle(194,1786,40,url('light')),1.74)
     marks=line('M-60 -39V-59H-40M40 -59H60V-39M60 39V59H40M-40 59H-60V39',orange,4)
     marks+='<animateTransform attributeName="transform" type="scale" values="1.3;1;1;1.3;1.3" keyTimes="0;.08;.2;.29;1" dur="4s" begin="-1.74s" repeatCount="indefinite"/>'
     a+=at(356,1775,pulse(group(marks),1.74))
+    parts.append(a); a=''
     a+=pulse(at(842,2208,line('M2 -18L-2 18','#ffae33',6),18),3.2)
     a+=pulse(circle(888,2095,46,url('light')),3.2)
-    return a
+    parts.append(a)
+    return parts if split else join(parts)
 
 def build():
     defs.extend([art('team'),art('agents')])
