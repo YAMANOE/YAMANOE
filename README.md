@@ -1,10 +1,10 @@
-[![ORQEN — Yaman Obiedat, AI Systems Engineer. One engineer. Multiple agents.](assets/orqen.svg)](https://yaman-obiedat-portfolio.yamanobiedat108.chatgpt.site/)
+[![ORQEN — Yaman Obiedat, AI Systems Engineer. One engineer. Multiple agents.](assets/orqen.svg)](https://yamanoe.github.io/)
 
 # Yaman Obiedat · ORQEN
 
 I build AI systems in Amman, Jordan. I work on Arabic language tools, computer vision and teams of AI agents. I’m especially interested in how people can check the evidence behind an answer.
 
-[**Live portfolio**](https://yaman-obiedat-portfolio.yamanobiedat108.chatgpt.site/)　·　[Portfolio source](https://github.com/YAMANOE/yaman-portfolio-studio)　·　[LinkedIn](https://www.linkedin.com/in/yaman-obiedat)　·　[Email](mailto:yamanobiedat5@gmail.com)
+[**Live portfolio**](https://yamanoe.github.io/)　·　[Portfolio source](https://github.com/YAMANOE/yaman-portfolio-studio)　·　[LinkedIn](https://www.linkedin.com/in/yaman-obiedat)　·　[Email](mailto:yamanobiedat5@gmail.com)
 
 ## Meet the crew
 
